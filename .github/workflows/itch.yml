@@ -1,0 +1,33 @@
+# Envia o jogo (pasta web/) para o itch.io sempre que ela mudar.
+# Precisa do segredo BUTLER_API_KEY no repositório.
+name: Publicar no itch.io
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+  workflow_dispatch:
+
+jobs:
+  itch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar butler
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          ./butler/butler -V
+
+      - name: Enviar para o itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "Falta o segredo BUTLER_API_KEY no repositório."
+            exit 1
+          fi
+          ./butler/butler push web evertonzl05/galaxy-horizon:html5 --userversion "${GITHUB_SHA::7}"
